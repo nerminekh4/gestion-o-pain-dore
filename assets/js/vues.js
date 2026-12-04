@@ -34,8 +34,8 @@ function vueAccueil(){
 function vueProduits(){
   if(ouvert) return vueFiche();
   let h = entete('Produits & prix','Tous les produits et leurs prix. « À compléter » veut dire que la recette ou un prix d’achat manque.')
-  + `<div class="rangee" style="margin:0 0 14px"><button class="plein" data-a="nouveauProduit">+ Nouveau produit</button><button data-a="excel">Télécharger en Excel</button><button data-a="carteSite">Importer la carte du site</button></div>`;
-  if(!S.produits.length) h += `<div class="carte">Aucun produit pour le moment. « Importer la carte du site » ajoute les produits déjà publiés sur opaindoretunisie.com, avec les prix affichés quand il y en a.</div>`;
+  + `<div class="rangee" style="margin:0 0 14px"><button class="plein" data-a="nouveauProduit">+ Nouveau produit</button><button data-a="excel">Télécharger en Excel</button></div>`;
+  if(!S.produits.length) h += `<div class="carte">Aucun produit pour le moment. Calculez le premier avec l’assistant, ou avec « Nouveau produit ».</div>`;
   for(const cat of [...new Set([...CATEGORIES,...S.produits.map(p=>p.categorie)])]){
     const liste = S.produits.filter(p=>p.categorie===cat);
     if(!liste.length) continue;
@@ -43,8 +43,8 @@ function vueProduits(){
     for(const p of liste){
       p.tailles.forEach((t,n)=>{
         const c = calculer(S,p,t), perte = c.calculable && c.retenu && c.margeReelle<0;
-        h += `<tr><td>${n?'':`<button class="petit" data-a="ouvrir" data-id="${p.id}">${esc(p.nom)} ›</button>`}</td><td>${esc(t.nom)}</td>
-        <td>${c.calculable?dt(c.cout):'<span class="note">à compléter</span>'}</td><td>${c.calculable?dt(c.conseille):'–'}</td>
+        h += `<tr><td>${n?'':`<button class="petit" data-a="ouvrir" data-id="${p.id}">${esc(p.nom)} ›</button><br><small class="${p.verifie?'vert':'note'}">${p.verifie?'✔ vérifié':'à vérifier'}</small>`}</td><td>${esc(t.nom)}</td>
+        <td>${c.calculable?dt(c.cout):'<span class="note">à compléter</span>'}</td><td>${c.calculable?prixDt(c.conseille):'–'}</td>
         <td class="${perte?'rouge':''}">${c.retenu?dt(c.retenu):'–'}${perte?' sous le coût':''}</td></tr>`;
       });
     }
@@ -65,7 +65,7 @@ function vueFiche(){
     <label>Catégorie${choix(base+'.categorie',p.categorie,CATEGORIES.map(c=>[c,c]))}</label>
     <label>La recette donne <small>nombre de parts, ou de pièces</small>${champ(base+'.parts',p.parts,true)}</label>
     <label>Pertes (%) <small>pâte restante, ratés, invendus</small>${champ(base+'.perte',p.perte,true)}</label>
-    <label>Marge voulue (%) <small>vide = ${esc(S.reglages.marge)} % (réglage général)</small>${champ(base+'.marge',p.marge,true)}</label>
+    <label>Marge voulue (%) <small>vide = marge générale de la page Charges</small>${champ(base+'.marge',p.marge,true)}</label>
   </div></div>
   <div class="carte"><h3>2. La recette de base</h3><p class="note">Quantités en grammes, millilitres ou pièces. Un nouvel ingrédient s’ajoute d’abord dans la page Ingrédients.</p>`;
   p.recette.forEach((l,k)=>{
@@ -83,7 +83,8 @@ function vueFiche(){
     <label>Prix de vente (DT)${champ(b+'.prix',t.prix,true)}</label><div><button class="petit suppr" data-a="suppr" data-c="${base}.tailles" data-k="${k}">Retirer</button></div></div>`;
   });
   h += `<div class="rangee"><button class="petit" data-a="taille">+ Ajouter une taille</button></div></div>
-  <div class="carte"><h3>4. Le résultat</h3>${detail(p)}</div>
+  <div class="carte"><h3>4. Le résultat</h3>${detail(p)}
+  <div class="rangee">${p.verifie?`<span class="vert">✔ Vérifié le ${esc(p.verifie)}</span>`:'<button class="plein" data-a="verifier">J’ai vérifié ce calcul</button>'}</div></div>
   <button class="suppr" data-a="supprProduit">Supprimer ce produit</button>`;
   vue.innerHTML = h;
 }
@@ -94,7 +95,7 @@ function detail(p){
   for(const t of p.tailles){
     const c = calculer(S,p,t); manque = manque || c.manque;
     h += `<div class="carte"><div class="etiquette">${esc(t.nom)}</div>
-    <div class="note">Prix conseillé</div><div class="prix">${c.calculable?dt(c.conseille):'à compléter'}</div>
+    <div class="note">Prix conseillé</div><div class="prix">${c.calculable?prixDt(c.conseille):'à compléter'}</div>
     <dl><dt>Ingrédients</dt><dd>${dt(c.matieres)}</dd><dt>Travail</dt><dd>${dt(c.travail)}</dd><dt>Four</dt><dd>${dt(c.four)}</dd><dt>Charges</dt><dd>${dt(c.charges)}</dd><dt>Emballage</dt><dd>${dt(c.emballage)}</dd>
     <dt><b>Coût de revient</b></dt><dd><b>${c.calculable?dt(c.cout):'–'}</b></dd></dl>
     ${c.margeReelle==null?'':`<p class="${c.margeReelle<0?'rouge':'vert'}">À ${dt(c.retenu)} : marge ${Math.round(c.margeReelle)} %</p>`}</div>`;
@@ -135,9 +136,9 @@ function vueCharges(){
   <div class="grille" style="margin-top:14px"><label>Heures de travail en production par mois <small>toute l’équipe additionnée ; sert à répartir les charges</small>${champ('reglages.heuresMois',v(g.heuresMois),true)}</label></div>
   <p>Part des charges fixes : <b>${dt(chargesParHeure(g))}</b> par heure de travail.</p></div>
   <div class="carte"><h3>Prix de vente</h3><div class="grille">
-  <label>Marge voulue (%) <small>part du prix de vente ; 60 % est une valeur de départ</small>${champ('reglages.marge',g.marge,true)}</label>
+  <label>Marge voulue (%) <small>part du prix de vente ; nécessaire pour avoir un prix conseillé</small>${champ('reglages.marge',g.marge,true)}</label>
   <label>TVA (%) <small>à confirmer avec le comptable</small>${champ('reglages.tva',g.tva,true)}</label>
-  <label>Arrondir au-dessus (DT) <small>0,5 = prix en demi-dinars</small>${champ('reglages.arrondi',g.arrondi,true)}</label></div></div>`;
+  <label>Arrondir au-dessus (DT) <small>facultatif : 0,5 = prix en demi-dinars</small>${champ('reglages.arrondi',g.arrondi,true)}</label></div></div>`;
   vue.innerHTML = h;
 }
 
@@ -146,6 +147,7 @@ function vueDrive(){
   + `<div class="carte"><div class="grille"><label>Adresse de liaison <small>se termine par /exec</small><input id="url" value="${esc(cnx.url)}"></label>
   <label>Code secret <small>demandez-le à la personne qui gère l’outil</small><input id="code" type="password" value="${esc(cnx.code)}"></label></div>
   <div class="rangee"><button class="plein" data-a="connecter">Connecter</button>${cnx.url?'<button data-a="lien">Copier le lien pour un autre appareil</button>':''}<button class="suppr" data-a="deconnecter">Déconnecter cet appareil</button></div></div>
+  <div class="carte"><h3>Repartir de zéro</h3><p class="note">Efface tous les produits, ingrédients et charges, ici et dans le Drive (les sauvegardes du Drive restent).</p><button class="suppr" data-a="toutEffacer">Tout effacer</button></div>
   <div class="aide">Modifiez toujours les données <b>ici</b>, pas dans le tableau Google Sheets : il est réécrit à chaque enregistrement.</div>`;
 }
 

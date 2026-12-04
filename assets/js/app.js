@@ -1,5 +1,6 @@
 /* ---------- actions ---------- */
 function acces(chemin){ const k = chemin.split('.'), fin = k.pop(); return [k.reduce((o,x)=>o[x],S), fin]; }
+const aujourdhui = () => new Date().toLocaleDateString('fr-FR');
 function nouvelleTaille(nom,parts,refParts,minutes=0,four=0,emballage=0){
   return {nom,parts,coef:Math.round(parts/(refParts||1)*1000)/1000,minutes,four,emballage,prix:''};
 }
@@ -11,6 +12,8 @@ function quandRelache(f){ setTimeout(()=>appuye ? quandRelache(f) : f(), 30); }
 document.addEventListener('change',e=>{
   const c = e.target.dataset.c; if(!c) return;
   const [obj,k] = acces(c); obj[k] = e.target.value.trim();
+  // une modification demande une nouvelle vérification
+  const mp = c.match(/^produits\.(\d+)\./); if(mp) delete S.produits[mp[1]].verifie; else S.produits.forEach(p=>delete p.verifie);
   const m = c.match(/^produits\.(\d+)\.(parts|tailles\.(\d+)\.parts)$/);
   if(m){
     const p = S.produits[m[1]], liste = m[3]!==undefined ? [p.tailles[m[3]]] : p.tailles;
@@ -29,6 +32,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.onglet){ onglet = b.dataset.onglet; ouvert = null; afficher(); return scrollTo(0,0); }
   const a = b.dataset.a; if(!a) return;
   const p = S.produits.find(x=>x.id===ouvert);
+  if(p && ['ligne','taille','suppr'].includes(a)) delete p.verifie;
   switch(a){
     case 'ouvrir': ouvert = b.dataset.id; afficher(); return scrollTo(0,0);
     case 'direCharge': case 'direPrix': onglet='assistant'; chat=null; demarrer(a==='direCharge'?'libreCharge':'librePrix'); afficher(); return;
@@ -50,7 +54,7 @@ document.addEventListener('click',e=>{
       clearTimeout(minuterie); try{ ['-data','-cnx','-sync'].forEach(k=>localStorage.removeItem(CLE+k)); }catch(err){}
       S = vide(); cnx = {url:'',code:''}; sync = {rev:0,modifie:false}; chat = null; afficher(); return connecter();
     case 'nouveauProduit':{
-      const n = {id:uid(),nom:'Nouveau produit',categorie:CATEGORIES[0],parts:8,perte:5,marge:'',recette:[],tailles:[nouvelleTaille('8 parts',8,8)]};
+      const n = {id:uid(),nom:'Nouveau produit',categorie:CATEGORIES[0],parts:'',perte:'',marge:'',recette:[],tailles:[nouvelleTaille('Taille 1','',1,'','','')]};
       S.produits.push(n); ouvert = n.id; break; }
     case 'ligne': p.recette.push({ing:'',qte:''}); break;
     case 'taille': p.tailles.push(nouvelleTaille('Nouvelle taille',num(p.parts),num(p.parts))); break;
@@ -63,16 +67,14 @@ document.addEventListener('click',e=>{
       S.ingredients.splice(b.dataset.k,1); break; }
     case 'charge': S.reglages.charges.push({nom:'',montant:''}); break;
     case 'suppr': { const [o,k] = acces(b.dataset.c); o[k].splice(b.dataset.k,1); break; }
-    case 'carteSite':{
-      let n = 0;
-      for(const x of CARTE_SITE){
-        if(S.produits.some(y=>cle(y.nom)===cle(x.nom))) continue;
-        S.produits.push({id:uid(),nom:x.nom,categorie:x.categorie,parts:x.parts,perte:5,marge:'',recette:[],
-          tailles:x.tailles.map(t=>({...nouvelleTaille(t.nom,t.parts,x.parts),prix:t.prix}))});
-        n++;
-      }
-      alert(n ? n+' produits ajoutés. Vérifiez les prix de vente.' : 'Tous les produits du site sont déjà là.');
-      break; }
+    case 'verifier': p.verifie = aujourdhui(); break;
+    case 'toutEffacer':
+      if(prompt('Pour tout effacer, écrivez EFFACER')!=='EFFACER') return;
+      S = vide(); chat = null; break;
+    case 'confirmer': return confirmer();
+    case 'corriger': return corriger();
+    case 'abandonner': return abandonner();
+    case 'reessayerIA': iaCoupee = false; chat = null; return afficher();
   }
   sauver(); afficher();
 });
@@ -87,3 +89,6 @@ if(invitation){
 }
 afficher();
 if(cnx.url && !cnx.code) etat('Entrez le code secret dans la page Drive'); else connecter();
+/* l'application reste utilisable sans internet, et se resynchronise au retour */
+if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('online',()=>{ if(cnx.url && cnx.code) connecter(); });

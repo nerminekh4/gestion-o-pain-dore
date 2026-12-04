@@ -73,12 +73,12 @@ function telecharger(nom, texte){
 /* ---------- les tableaux Excel / Google Sheets ---------- */
 function tableaux(){
   const r3 = n => Math.round(n*1000)/1000;
-  const prix = [['Catégorie','Produit','Taille','Coût de revient (DT)','Prix conseillé (DT)','Prix de vente retenu (DT)','Marge réelle (%)']];
+  const prix = [['Catégorie','Produit','Taille','Coût de revient (DT)','Prix conseillé (DT)','Prix de vente retenu (DT)','Marge réelle (%)','Vérifié le']];
   const recettes = [['Produit','Parts de la recette','Ingrédient','Quantité','Unité','Perte (%)']];
   for(const p of S.produits){
     for(const t of p.tailles){
       const c = calculer(S,p,t);
-      prix.push([p.categorie,p.nom,t.nom,c.calculable?r3(c.cout):'',c.calculable?r3(c.conseille):'',c.retenu||'',c.margeReelle==null?'':Math.round(c.margeReelle)]);
+      prix.push([p.categorie,p.nom,t.nom,c.calculable?r3(c.cout):'',c.calculable&&c.conseille!=null?r3(c.conseille):'',c.retenu||'',c.margeReelle==null?'':Math.round(c.margeReelle),p.verifie||'']);
     }
     for(const l of p.recette){
       const i = S.ingredients.find(x=>x.id===l.ing);

@@ -2,10 +2,11 @@
 const UNITES = {g:['g',1],kg:['g',1000],ml:['ml',1],cl:['ml',10],l:['ml',1000],'pièce':['pièce',1]};
 
 function vide(){
-  return {ingredients:[],produits:[],reglages:{tauxHoraire:0,coutFour:0,heuresMois:0,charges:[],marge:60,tva:0,arrondi:0.5}};
+  return {ingredients:[],produits:[],reglages:{tauxHoraire:'',coutFour:'',heuresMois:'',charges:[],marge:'',tva:'',arrondi:''}};
 }
 const num = v => { const n = parseFloat(String(v ?? '').replace(',','.')); return isFinite(n) && n >= 0 ? n : 0; };
 const dt = n => n.toLocaleString('fr-FR',{minimumFractionDigits:3,maximumFractionDigits:3}) + ' DT';
+const prixDt = n => n == null ? 'choisir une marge' : dt(n);
 
 function prixUnitaire(ing){           // prix pour 1 g, 1 ml ou 1 pièce
   const q = num(ing.qte) * UNITES[ing.unite][1];
@@ -29,12 +30,14 @@ function calculer(etat, p, t){        // coût d'une taille t du produit p
   const four = num(t.four)/60 * num(r.coutFour);
   const charges = num(t.minutes)/60 * chargesParHeure(r);
   const emballage = num(t.emballage);
-  const calculable = p.recette.length > 0 && !manque;
+  const calculable = p.recette.length > 0 && !manque && coef > 0;
   const cout = matieres + travail + four + charges + emballage;
-  const marge = Math.min(num(p.marge === '' || p.marge == null ? r.marge : p.marge), 95);
+  const saisie = p.marge === '' || p.marge == null ? r.marge : p.marge;
+  const aMarge = saisie !== '' && saisie != null;   // aucune marge n’est imposée
+  const marge = Math.min(num(saisie), 95);
   const brut = cout / (1 - marge/100) * (1 + num(r.tva)/100);
   const pas = num(r.arrondi);
-  const conseille = pas ? Math.ceil(brut/pas - 1e-9)*pas : brut;
+  const conseille = !aMarge ? null : pas ? Math.ceil(brut/pas - 1e-9)*pas : brut;
   const retenu = num(t.prix);
   const margeReelle = retenu && calculable ? (1 - cout / (retenu/(1+num(r.tva)/100))) * 100 : null;
   return {matieres,travail,four,charges,emballage,cout,conseille,retenu,margeReelle,calculable,manque};
