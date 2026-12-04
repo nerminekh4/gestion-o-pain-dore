@@ -1,6 +1,6 @@
 /**
  * Ô Pain Doré : liaison entre l'outil et le Drive de la boulangerie.
- * À coller dans https://script.google.com avec le compte Google contact@opaindoretunisie.com.
+ * À coller dans https://script.google.com avec le compte Google de la boulangerie.
  */
 const DOSSIER = 'Ô Pain Doré - Coûts et prix';
 const CLASSEUR = 'Ô Pain Doré - Produits et prix';

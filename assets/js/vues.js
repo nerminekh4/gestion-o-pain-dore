@@ -142,7 +142,7 @@ function vueCharges(){
 }
 
 function vueDrive(){
-  vue.innerHTML = entete('Drive','Les données sont enregistrées dans le Drive de Ô Pain Doré (contact@opaindoretunisie.com). À régler une fois sur chaque appareil.')
+  vue.innerHTML = entete('Drive','Les données sont enregistrées dans le Drive du compte Google de Ô Pain Doré. À régler une fois sur chaque appareil.')
   + `<div class="carte"><div class="grille"><label>Adresse de liaison <small>se termine par /exec</small><input id="url" value="${esc(cnx.url)}"></label>
   <label>Code secret <small>demandez-le à la personne qui gère l’outil</small><input id="code" type="password" value="${esc(cnx.code)}"></label></div>
   <div class="rangee"><button class="plein" data-a="connecter">Connecter</button>${cnx.url?'<button data-a="lien">Copier le lien pour un autre appareil</button>':''}<button class="suppr" data-a="deconnecter">Déconnecter cet appareil</button></div></div>
