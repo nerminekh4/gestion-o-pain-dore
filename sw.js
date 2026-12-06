@@ -1,5 +1,5 @@
 /* Garde l'application disponible sans internet : réseau d'abord, copie sinon. */
-const CACHE = 'opd-v2';
+const CACHE = 'opd-v3';
 const FICHIERS = ['./','index.html','manifest.webmanifest','assets/css/style.css','assets/img/logo.png','assets/img/favicon.png',
   ...['calcul','drive','vues','assistant','verification','app'].map(n=>'assets/js/'+n+'.js')];
 self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FICHIERS))); });
